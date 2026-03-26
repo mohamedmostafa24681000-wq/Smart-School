@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة الشرف الآمنة | نجوم المدرسة</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: #0f172a;
+            color: white;
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 2rem;
+            position: relative;
+            height: 100%;
+        }
+
+        .honor-img {
+            width: 140px;
+            height: 140px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 3px solid #eab308;
+            box-shadow: 0 0 20px rgba(234, 179, 8, 0.3);
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .form-control {
+            background: rgba(255, 255, 255, 0.05) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            color: white !important;
+            border-radius: 0.8rem;
+        }
+    </style>
+</head>
+
+<body class="p-4">
+
+    <header class="container d-flex justify-content-between align-items-center mb-5">
+        <div class="d-flex align-items-center gap-2">
+            <span class="fs-2">🌟</span>
+            <h1 class="fs-2 fw-bold text-warning m-0">لوحة المتفوقين</h1>
+        </div>
+        <div id="navButtons">
+            <button onclick="adminLogin()" id="loginBtn" class="btn btn-outline-light px-4 py-2 fw-bold">
+                🔐 دخول المشرف
+            </button>
+            <button onclick="logout()" id="logoutBtn" class="btn btn-danger px-4 py-2 fw-bold d-none">
+                خروج من الإدارة
+            </button>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <section id="displayArea" class="tab-content active">
+            <div id="honorGrid" class="row g-4 justify-content-center">
+                </div>
+        </section>
+
+        <section id="adminArea" class="tab-content">
+            <div class="mx-auto glass-card p-4 shadow animate__animated animate__fadeIn" style="max-width: 500px;">
+                <h2 class="text-center text-warning fw-bold mb-4">إضافة نجم جديد</h2>
+                <form id="honorForm" class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label text-secondary fw-bold">اسم الطالب</label>
+                        <input type="text" id="stdName" class="form-control" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label text-secondary fw-bold">صورة الطالب</label>
+                        <input type="file" id="stdImgFile" accept="image/*" class="form-control" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label text-secondary fw-bold">الإنجاز</label>
+                        <input type="text" id="stdAchieve" class="form-control" placeholder="مثلاً: الأول على المدرسة" required>
+                    </div>
+                    <div class="col-12 d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-warning text-dark fw-bold flex-fill">حفظ في لوحة الشرف</button>
+                        <button type="button" onclick="showTab('displayArea')" class="btn btn-secondary flex-fill">رجوع</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+
+    <script>
+        // 1. Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyD0r2jYy2UVdVlva0mfhsuWixekQiBDQAM",
+            authDomain: "smart-school-c8c09.firebaseapp.com",
+            databaseURL: "https://smart-school-c8c09-default-rtdb.firebaseio.com",
+            projectId: "smart-school-c8c09",
+            storageBucket: "smart-school-c8c09.firebasestorage.app",
+            messagingSenderId: "730070674483",
+            appId: "1:730070674483:web:c37e19fd58db53d1560746"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let isAdmin = false;
+
+        function showTab(id) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        // تسجيل دخول المشرف
+        function adminLogin() {
+            const pass = prompt("من فضلك أدخل كلمة مرور المشرف:");
+            if (pass === "2026") {
+                isAdmin = true;
+                document.getElementById('loginBtn').classList.add('d-none');
+                document.getElementById('logoutBtn').classList.remove('d-none');
+                showTab('adminArea');
+            } else if (pass !== null) {
+                alert("⚠️ كلمة المرور خاطئة!");
+            }
+        }
+
+        function logout() {
+            isAdmin = false;
+            document.getElementById('loginBtn').classList.remove('d-none');
+            document.getElementById('logoutBtn').classList.add('d-none');
+            showTab('displayArea');
+        }
+
+        // حفظ الطالب الجديد في Firebase
+        document.getElementById('honorForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const file = document.getElementById('stdImgFile').files[0];
+            const reader = new FileReader();
+
+            // تنبيه للمستخدم بالانتظار لأن رفع الصور يأخذ وقت
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            submitBtn.innerText = "جاري الحفظ...";
+            submitBtn.disabled = true;
+
+            reader.onloadend = function () {
+                const id = Date.now();
+                const newStudent = {
+                    id: id,
+                    name: document.getElementById('stdName').value,
+                    img: reader.result, // حفظ الصورة كـ Base64
+                    achieve: document.getElementById('stdAchieve').value
+                };
+
+                db.ref('honorRoll/' + id).set(newStudent).then(() => {
+                    alert("تمت إضافة النجم بنجاح! 🌟");
+                    document.getElementById('honorForm').reset();
+                    submitBtn.innerText = "حفظ في لوحة الشرف";
+                    submitBtn.disabled = false;
+                    showTab('displayArea');
+                });
+            }
+
+            if (file) reader.readAsDataURL(file);
+        });
+
+        // جلب البيانات وعرضها تلقائياً
+        db.ref('honorRoll').on('value', (snapshot) => {
+            const honorGrid = document.getElementById('honorGrid');
+            const data = snapshot.val();
+
+            if (!data) {
+                honorGrid.innerHTML = `<p class="col-12 text-center opacity-50 py-5 fst-italic">لا يوجد متفوقين مضافين حالياً</p>`;
+                return;
+            }
+
+            const stars = Object.values(data);
+            honorGrid.innerHTML = stars.map(s => `
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="glass-card p-4 text-center position-relative animate__animated animate__zoomIn">
+                        ${isAdmin ? `
+                        <button onclick="deleteStar(${s.id})" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-2">🗑️</button>` : ''}
+                        <img src="${s.img}" class="honor-img mb-3" alt="${s.name}">
+                        <h3 class="fw-bold mb-1">${s.name}</h3>
+                        <p class="text-warning fw-bold">${s.achieve}</p>
+                    </div>
+                </div>
+            `).join('');
+        });
+
+        // حذف طالب
+        function deleteStar(id) {
+            if (confirm("هل أنت متأكد من حذف هذا الطالب نهائياً؟")) {
+                db.ref('honorRoll/' + id).remove();
+            }
+        }
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة صوت الطالب | بيئة آمنة</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: radial-gradient(circle at top right, #f8fafc, #e2e8f0);
+            color: #1e293b;
+            min-height: 100vh;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.05);
+            border-radius: 2rem;
+        }
+
+        .btn-grad {
+            background: linear-gradient(90deg, #2563eb, #3b82f6);
+            color: white;
+            font-weight: 900;
+            transition: all 0.3s ease;
+            border: none;
+        }
+
+        .btn-grad:hover {
+            box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+            filter: brightness(1.1);
+            color: white;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .float-anim {
+            animation: subtleFloat 3s infinite ease-in-out;
+        }
+
+        @keyframes subtleFloat {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+            100% { transform: translateY(0px); }
+        }
+
+        input, select, textarea {
+            border-radius: 1.2rem !important;
+            border: 1px solid #cbd5e1 !important;
+        }
+    </style>
+</head>
+
+<body class="overflow-x-hidden">
+
+    <header class="glass-panel sticky-top z-50 py-3 mb-5 mx-2 mt-2">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3" style="cursor:pointer;" onclick="showTab('student')">
+                <div class="bg-primary text-white p-2 rounded-3 float-anim">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-shield"><path d="M12 2l9 4v6c0 5-3 10-9 12-6-2-9-7-9-12V6z"/></svg>
+                </div>
+                <h1 class="h4 fw-bold text-primary mb-0">صوت الطالب</h1>
+            </div>
+
+            <button class="btn btn-dark fw-bold rounded-pill" onclick="adminLogin()">
+                🔒 لوحة التحكم
+            </button>
+        </div>
+    </header>
+
+    <main class="container mb-5">
+
+        <section id="student" class="tab-content active">
+            <div class="text-center mb-5 animate__animated animate__fadeIn">
+                <h2 class="fw-bold mb-2">خصوصيتك هي أولويتنا 🛡️</h2>
+                <p class="text-muted">شاركنا ما يزعجك بسرية تامة. بلاغك يصل للإدارة مباشرة.</p>
+            </div>
+
+            <div id="formContainer">
+                <form id="safetyForm" class="glass-panel p-4 p-md-5 animate__animated animate__fadeInUp">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">الاسم (اختياري)</label>
+                            <input type="text" id="studentName" placeholder="اتركه فارغاً للبقاء مجهولاً" class="form-control p-3">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">نوع الموضوع</label>
+                            <select id="issueType" class="form-select p-3">
+                                <option>🛑 تنمر</option>
+                                <option>🧠 دعم نفسي</option>
+                                <option>🤝 مشاجرة أو خلاف</option>
+                                <option>💡 اقتراح تطويري</option>
+                                <option>❓ أخرى</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">أين ومتى حدث هذا؟</label>
+                        <input type="text" id="location" class="form-control p-3" placeholder="مثلاً: الطابق الثاني - الفسحة" required>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">تفاصيل البلاغ</label>
+                        <textarea id="details" rows="5" class="form-control p-3" placeholder="اكتب بوضوح ما تريد إخبارنا به..." required></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-grad w-100 py-3 rounded-pill d-flex justify-content-center align-items-center gap-2">
+                        إرسال البلاغ بسرية
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <section id="admin" class="tab-content">
+            <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-3">
+                <div>
+                    <h2 class="fw-bold mb-1">صندوق البلاغات الواردة</h2>
+                    <p class="text-muted mb-0">متابعة وإدارة الحالات المرفوعة من الطلاب.</p>
+                </div>
+                <button class="btn btn-outline-danger btn-sm rounded-pill" onclick="clearReports()">🗑️ مسح الأرشيف</button>
+            </div>
+
+            <div id="reportsGrid" class="row g-3">
+                </div>
+        </section>
+
+    </main>
+
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+
+    <script>
+        // 1. Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyD0r2jYy2UVdVlva0mfhsuWixekQiBDQAM",
+            authDomain: "smart-school-c8c09.firebaseapp.com",
+            databaseURL: "https://smart-school-c8c09-default-rtdb.firebaseio.com",
+            projectId: "smart-school-c8c09",
+            storageBucket: "smart-school-c8c09.firebasestorage.app",
+            messagingSenderId: "730070674483",
+            appId: "1:730070674483:web:c37e19fd58db53d1560746"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // 2. Navigation
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            window.scrollTo({ top:0, behavior:'smooth' });
+        }
+
+        // 3. Admin Login
+        function adminLogin(){
+            const pass = prompt("الرجاء إدخال رمز الإدارة:");
+            if(pass==="2026") showTab('admin');
+            else if(pass!==null) alert("❌ الرمز خاطئ!");
+        }
+
+        // 4. Submit Report to Firebase
+        const safetyForm = document.getElementById('safetyForm');
+        safetyForm.addEventListener('submit', e=>{
+            e.preventDefault();
+            
+            const id = Date.now();
+            const report = {
+                id: id,
+                name: document.getElementById('studentName').value || "مجهول",
+                type: document.getElementById('issueType').value,
+                location: document.getElementById('location').value,
+                details: document.getElementById('details').value,
+                date: new Date().toLocaleString('ar-EG')
+            };
+
+            db.ref('safetyReports/' + id).set(report).then(() => {
+                document.getElementById('formContainer').innerHTML = `
+                    <div class="text-center py-5 glass-panel animate__animated animate__zoomIn">
+                        <div class="bg-success text-white w-25 h-25 rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3 shadow-lg" style="width: 80px; height: 80px;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+                        </div>
+                        <h3 class="fw-bold mb-2">تم الإرسال بنجاح</h3>
+                        <p class="text-muted mb-4">شكراً لشجاعتك، سنتعامل مع الأمر فوراً وبسرية.</p>
+                        <button onclick="location.reload()" class="btn btn-primary rounded-pill px-5">إرسال بلاغ آخر</button>
+                    </div>
+                `;
+            });
+        });
+
+        // 5. Realtime Listen for Reports
+        db.ref('safetyReports').on('value', (snapshot) => {
+            const reportsGrid = document.getElementById('reportsGrid');
+            const data = snapshot.val();
+            
+            if(!data){
+                reportsGrid.innerHTML = `<div class="col-12 text-center py-5 glass-panel"><p class="text-muted fst-italic">لا توجد بلاغات حالياً.</p></div>`;
+                return;
+            }
+
+            const reports = Object.values(data).reverse();
+            reportsGrid.innerHTML = reports.map(r => `
+                <div class="col-md-6 col-lg-4">
+                    <div class="glass-panel p-4 border-start border-4 border-primary h-100 animate__animated animate__fadeInUp">
+                        <div class="d-flex justify-content-between mb-2 align-items-start">
+                            <span class="badge bg-primary rounded-pill px-3">${r.type}</span>
+                            <span class="text-muted small">بواسطة: ${r.name}</span>
+                        </div>
+                        <h6 class="fw-bold mb-2">📍 ${r.location}</h6>
+                        <p class="bg-light p-3 rounded-3 fst-italic text-secondary small">${r.details}</p>
+                        <div class="mt-3 d-flex gap-2">
+                            <button onclick="deleteReport(${r.id})" class="btn btn-outline-danger btn-sm flex-grow-1 rounded-pill">حذف نهائي</button>
+                        </div>
+                        <div class="text-start mt-2"><small style="font-size: 10px;" class="text-muted">${r.date}</small></div>
+                    </div>
+                </div>
+            `).join('');
+        });
+
+        // 6. Functions
+        function deleteReport(id){
+            if(confirm("هل تريد حذف هذا البلاغ من الأرشيف؟")){
+                db.ref('safetyReports/' + id).remove();
+            }
+        }
+
+        function clearReports(){
+            if(confirm("تحذير: سيتم مسح جميع البلاغات نهائياً!")){
+                db.ref('safetyReports').remove();
+            }
+        }
+    </script>
+</body>
+</html>

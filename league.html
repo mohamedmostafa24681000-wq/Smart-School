@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>مونديال المدرسة | جدول المباريات</title>
+    <link href="css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: #f8f9fa;
+        }
+
+        :root {
+            --primary-color: #f97316;
+            --secondary-color: #22c55e;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(15px);
+            border-radius: 1.5rem;
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .score-badge {
+            font-weight: bold;
+            font-size: 1.2rem;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            color: #fff;
+            padding: 0.4rem 0.8rem;
+            border-radius: 0.6rem;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+        }
+
+        .sport-icon {
+            font-size: 2rem;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+    </style>
+</head>
+
+<body class="container py-4">
+
+
+    <nav class="navbar navbar-expand-lg navbar-light bg-light rounded-3 mb-4 shadow-sm">
+        <a class="navbar-brand fw-bold fs-4" href="#">🏟️ مونديال المدرسة</a>
+        <div class="ms-auto">
+            <button class="btn btn-outline-primary me-2" onclick="showTab('home')">المباريات</button>
+            <button class="btn btn-primary" onclick="showTab('admin')">لوحة التحكم</button>
+        </div>
+    </nav>
+
+    <!-- صفحة الطلاب -->
+    <div id="home" class="tab-content">
+        <div class="text-center mb-4">
+            <h2 class="fw-bold">جدول المواجهات</h2>
+            <p class="text-muted">استعرض كل المباريات المدرسية ⚡</p>
+        </div>
+        <div id="matchesDisplay" class="row g-4"></div>
+    </div>
+
+    <!-- لوحة الإدارة -->
+    <div id="admin" class="tab-content d-none">
+        <div id="loginBox" class="card p-4 mb-4">
+            <h4 class="fw-bold mb-2">🔑 منطقة المشرفين</h4>
+            <input type="password" id="adminPass" placeholder="رمز الدخول" class="form-control mb-2">
+            <button class="btn btn-primary w-100" onclick="validateAdmin()">فتح اللوحة</button>
+        </div>
+
+        <div id="fullAdminPanel" class="d-none">
+            <div class="card p-4 mb-4">
+                <h5 class="fw-bold">⚡ تجهيز مباراة جديدة</h5>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-6"><input type="text" id="t1" class="form-control" placeholder="الفصل الأول">
+                    </div>
+                    <div class="col-md-6"><input type="text" id="t2" class="form-control" placeholder="الفصل الثاني">
+                    </div>
+                    <div class="col-md-6 mt-2">
+                        <select id="sport" class="form-select">
+                            <option value="⚽ كرة قدم">⚽ كرة قدم</option>
+                            <option value="🏐 كرة طائرة">🏐 كرة طائرة</option>
+                            <option value="🏀 كرة سلة">🏀 كرة سلة</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mt-2"><input type="datetime-local" id="mTime" class="form-control"></div>
+                </div>
+                <button class="btn btn-success w-100 mt-2" onclick="submitNewMatch()">إدراج في الجدول</button>
+            </div>
+
+            <div>
+                <h5 class="fw-bold mb-2">إدارة المباريات النشطة</h5>
+                <div id="adminControlList" class="row g-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+
+    <script>
+        // 1. الإعدادات الخاصة بمشروعك (تم نقلها من الصورة التي أرسلتها)
+        const firebaseConfig = {
+            apiKey: "AIzaSyD0r2jYy2UVdVlva0mfhsuWixekQiBDQAM",
+            authDomain: "smart-school-c8c09.firebaseapp.com",
+            databaseURL: "https://smart-school-c8c09-default-rtdb.firebaseio.com",
+            projectId: "smart-school-c8c09",
+            storageBucket: "smart-school-c8c09.firebasestorage.app",
+            messagingSenderId: "730070674483",
+            appId: "1:730070674483:web:c37e19fd58db53d1560746"
+        };
+
+        // 2. تشغيل Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        AOS.init({ duration: 800, once: true });
+
+        // 3. دالة إضافة مباراة (ترسل للسيرفر فوراً)
+        function submitNewMatch() {
+            const id = Date.now();
+            const m = {
+                id: id,
+                t1: document.getElementById('t1').value,
+                t2: document.getElementById('t2').value,
+                sport: document.getElementById('sport').value,
+                time: document.getElementById('mTime').value,
+                s1: 0, s2: 0, status: 'قادمة'
+            };
+            if (!m.t1 || !m.t2) return alert("ادخل أسماء الفصول!");
+
+            db.ref('matches/' + id).set(m);
+            alert("تمت الإضافة بنجاح!");
+        }
+
+        // 4. دالة تحديث النتيجة
+        function updateScore(id) {
+            let s1 = prompt("أهداف الفريق 1:");
+            let s2 = prompt("أهداف الفريق 2:");
+            if (s1 !== null && s2 !== null) {
+                db.ref('matches/' + id).update({ s1: s1, s2: s2, status: 'انتهت' });
+            }
+        }
+
+        // 5. دالة حذف مباراة
+        function deleteMatch(id) {
+            if (confirm('هل تريد حذف المباراة؟')) {
+                db.ref('matches/' + id).remove();
+            }
+        }
+
+        // 6. مراقبة البيانات (تحدث الصفحة تلقائياً عند كل المستخدمين)
+        db.ref('matches').on('value', (snapshot) => {
+            const data = snapshot.val();
+            const matchesArray = data ? Object.values(data).reverse() : [];
+            renderClientView(matchesArray);
+            renderAdminView(matchesArray);
+        });
+
+        // 7. الدوال المساعدة (نفس دوالك السابقة مع تعديلات بسيطة للربط)
+        function showTab(id) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('d-none'));
+            document.getElementById(id).classList.remove('d-none');
+        }
+
+        function validateAdmin() {
+            if (document.getElementById('adminPass').value === "2026") {
+                document.getElementById('loginBox').classList.add('d-none');
+                document.getElementById('fullAdminPanel').classList.remove('d-none');
+            } else alert("الرمز غير صحيح!");
+        }
+
+        function getSportIcon(sport) {
+            if (sport.includes('⚽')) return '⚽';
+            if (sport.includes('🏐')) return '🏐';
+            if (sport.includes('🏀')) return '🏀';
+            return '🎯';
+        }
+
+        function renderClientView(dbData) {
+            let container = document.getElementById('matchesDisplay');
+            container.innerHTML = dbData.length ? dbData.map(m => `
+            <div class="col-md-6" data-aos="fade-up">
+                <div class="card glass-card p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="text-center">
+                            <div class="sport-icon">${getSportIcon(m.sport)}</div>
+                            <h5>${m.t1}</h5>
+                        </div>
+                        <div class="text-center">
+                            <span class="score-badge">${m.s1} - ${m.s2}</span><br>
+                            <small class="text-muted">${m.status}</small>
+                        </div>
+                        <div class="text-center">
+                            <div class="sport-icon">${getSportIcon(m.sport)}</div>
+                            <h5>${m.t2}</h5>
+                        </div>
+                    </div>
+                    <div class="text-center mt-2"><small>📅 ${new Date(m.time).toLocaleString('ar-EG')}</small></div>
+                </div>
+            </div>
+        `).join('') : `<div class="col-12 text-center py-5">لا توجد مباريات حالياً</div>`;
+        }
+
+        function renderAdminView(dbData) {
+            let container = document.getElementById('adminControlList');
+            container.innerHTML = dbData.length ? dbData.map(m => `
+            <div class="col-12">
+                <div class="card p-3 d-flex justify-content-between align-items-center flex-wrap glass-card">
+                    <div>
+                        <h6 class="fw-bold">${m.t1} vs ${m.t2} <span class="badge bg-primary text-white">${m.sport}</span></h6>
+                        <small>النتيجة: ${m.s1} - ${m.s2} | الحالة: ${m.status}</small>
+                    </div>
+                    <div class="mt-2 mt-md-0">
+                        <button class="btn btn-success btn-sm me-1" onclick="updateScore(${m.id})">تحديث النتيجة</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteMatch(${m.id})">حذف</button>
+                    </div>
+                </div>
+            </div>
+        `).join('') : `<div class="col-12 text-center py-3">لا توجد مباريات مدرجة</div>`;
+        }
+    </script>
+</body>
+
+</html>

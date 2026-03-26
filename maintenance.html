@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>منصة الصيانة الذكية | مدرستي آمنة</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: white;
+            min-height: 100vh;
+        }
+
+        header {
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 2rem;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .input-field {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 1rem;
+            color: white;
+        }
+
+        .input-field:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+            color: white;
+        }
+
+        /* لضمان ظهور الكلام بوضوح داخل الـ Select */
+        select.input-field option { background: #1e293b; color: white; }
+
+        .btn-primary-custom {
+            background: linear-gradient(45deg, #6366f1, #4f46e5);
+            border: none;
+            border-radius: 1.5rem;
+            font-weight: bold;
+            transition: .3s;
+            color: white;
+        }
+
+        .btn-primary-custom:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(99, 102, 241, .4);
+        }
+
+        .incident-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1.5rem;
+            backdrop-filter: blur(15px);
+            transition: .3s;
+        }
+
+        .incident-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, .4);
+        }
+        .gold-text { color: #ffd700; }
+    </style>
+</head>
+
+<body>
+
+    <header class="p-3 sticky-top">
+        <div class="container d-flex justify-content-between align-items-center">
+            <h4 class="fw-bold m-0">🛡️ مدرستي آمنة</h4>
+            <div>
+                <button onclick="showTab('student')" class="btn btn-outline-light me-2">إرسال بلاغ</button>
+                <button onclick="adminLogin()" class="btn btn-warning fw-bold">🔑 الإدارة</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container py-5">
+
+        <section id="student" class="tab-content active mx-auto" style="max-width:700px;">
+            <div class="glass p-5 shadow-lg">
+                <h3 class="text-center fw-bold mb-4">مركز البلاغات الفنية</h3>
+                <form id="incidentForm" class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">نوع العطل</label>
+                        <select id="type" class="form-select input-field">
+                            <option value="💡 مشكلة كهرباء">💡 مشكلة كهرباء</option>
+                            <option value="🚰 تسريب مياه">🚰 تسريب مياه</option>
+                            <option value="🪑 كسر في الأثاث">🪑 كسر في الأثاث</option>
+                            <option value="🖥️ عطل تقني">🖥️ عطل تقني</option>
+                            <option value="🚪 نجارة">🚪 نجارة</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">مكان العطل</label>
+                        <input type="text" id="locationInput" class="form-control input-field" placeholder="مثلاً: فصل 1/2 أو المعمل" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold">وصف المشكلة</label>
+                        <textarea id="descInput" rows="4" class="form-control input-field text-black" placeholder="اشرح لنا ماذا حدث..."></textarea>
+                    </div>
+                    <div class="col-12 text-center">
+                        <button type="submit" class="btn btn-primary-custom w-100 py-2">إرسال البلاغ</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section id="admin" class="tab-content">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="fw-bold">لوحة التحكم في الأعطال</h3>
+                <button onclick="clearAllData()" class="btn btn-danger btn-sm">مسح جميع البلاغات</button>
+            </div>
+            <div id="incidentsGrid" class="row g-4"></div>
+        </section>
+
+    </main>
+
+    <footer class="text-center py-4 text-white">
+        <p class="text-secondary mb-1">جميع الحقوق محفوظة © 2026</p>
+        <p class="fw-bold small text-uppercase">Developed by <span class="gold-text">Mohamed Mostafa samer</span></p>
+    </footer>
+
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+
+    <script>
+        // 1. إعدادات Firebase (نفس التي استخدمناها في صفحة الدوري)
+        const firebaseConfig = {
+            apiKey: "AIzaSyD0r2jYy2UVdVlva0mfhsuWixekQiBDQAM",
+            authDomain: "smart-school-c8c09.firebaseapp.com",
+            databaseURL: "https://smart-school-c8c09-default-rtdb.firebaseio.com",
+            projectId: "smart-school-c8c09",
+            storageBucket: "smart-school-c8c09.firebasestorage.app",
+            messagingSenderId: "730070674483",
+            appId: "1:730070674483:web:c37e19fd58db53d1560746"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // 2. التنقل بين التبويبات
+        function showTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 3. دخول المشرف
+        function adminLogin() {
+            const pass = prompt("ادخل رمز المشرف");
+            if (pass === "2026") { // جعلت الباسورد موحد 2026 لسهولة الحفظ
+                showTab('admin');
+            } else if (pass !== null) {
+                alert("رمز خاطئ");
+            }
+        }
+
+        // 4. إرسال بلاغ جديد إلى Firebase
+        const form = document.getElementById('incidentForm');
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const id = Date.now();
+            const newIncident = {
+                id: id,
+                type: document.getElementById('type').value,
+                location: document.getElementById('locationInput').value,
+                desc: document.getElementById('descInput').value,
+                time: new Date().toLocaleString('ar-EG'),
+                status: '⚠️ قيد الانتظار'
+            };
+
+            // حفظ في فرع 'incidents'
+            db.ref('incidents/' + id).set(newIncident)
+                .then(() => {
+                    alert('✅ تم إرسال البلاغ بنجاح للمدرسة');
+                    form.reset();
+                })
+                .catch(err => alert('خطأ في الإرسال: ' + err.message));
+        });
+
+        // 5. جلب البيانات تلقائياً وعرضها
+        db.ref('incidents').on('value', (snapshot) => {
+            const grid = document.getElementById('incidentsGrid');
+            const data = snapshot.val();
+            
+            if (!data) {
+                grid.innerHTML = '<div class="col-12 text-center text-secondary py-5">لا توجد بلاغات حالياً</div>';
+                return;
+            }
+
+            const incidents = Object.values(data).reverse();
+
+            grid.innerHTML = incidents.map(item => `
+                <div class="col-md-6 col-lg-4">
+                    <div class="incident-card p-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="badge bg-warning text-dark">${item.type}</span>
+                            <small class="text-secondary">${item.time}</small>
+                        </div>
+                        <h5 class="fw-bold">📍 ${item.location}</h5>
+                        <p class="text-light opacity-75">${item.desc || 'بدون وصف إضافي'}</p>
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <span class="fw-bold text-info">${item.status}</span>
+                            <button onclick="deleteIncident(${item.id})" class="btn btn-sm btn-outline-danger">حذف</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        });
+
+        // 6. حذف بلاغ
+        function deleteIncident(id) {
+            if (confirm('هل تم إصلاح العطل وتريد حذف البلاغ؟')) {
+                db.ref('incidents/' + id).remove();
+            }
+        }
+
+        // 7. مسح الكل
+        function clearAllData() {
+            if (confirm('تحذير: سيتم مسح جميع البلاغات نهائياً!')) {
+                db.ref('incidents').remove();
+            }
+        }
+    </script>
+
+</body>
+</html>
